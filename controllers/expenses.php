@@ -113,7 +113,7 @@ switch ($function) {
 
     case 'saveExpenses':
         try {
-            $user = $_GET['user'];
+            $user = $_POST['user'];
             $formData = json_decode(file_get_contents("php://input"), true);
 
             $validatedData = buildExpense($conn, $formData);
