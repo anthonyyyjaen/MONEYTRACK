@@ -29,19 +29,20 @@ switch ($function) {
 
     case 'getExpenses':
         try {
-            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
-            if ($res->num_rows === 0) throw new Exception("Empty");
-
+            $user = $_GET['user'];
             $caledarDetails = [];
 
-            $colorIndex = 0;
-            while ($row = $res->fetch_assoc()) {
-                $transactions = getTransactionByExpCode($conn, $row['EXPENSECODE']);
-                $caledarDetails = array_merge(
-                    $caledarDetails,
-                    array_values(generateCalendarData($row, "", [], calendarColor($colorIndex), $transactions))
-                );
-                $colorIndex++;
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
+            if ($res->num_rows !== 0) {
+                $colorIndex = 0;
+                while ($row = $res->fetch_assoc()) {
+                    $transactions = getTransactionByExpCode($conn, $user, $row['EXPENSECODE']);
+                    $caledarDetails = array_merge(
+                        $caledarDetails,
+                        array_values(generateCalendarData($user, $row, "", [], calendarColor($colorIndex), $transactions))
+                    );
+                    $colorIndex++;
+                }
             }
 
             $ret["status"] = 200;
@@ -54,16 +55,17 @@ switch ($function) {
 
     case 'getExpense':
         try {
+            $user = $_GET['user'];
             $expensecode = $_GET['expensecode'];
 
-            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE EXPENSECODE = '$expensecode' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL LIMIT 1");
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL LIMIT 1");
             if ($res->num_rows === 0) throw new Exception("Expense not found");
 
             $status = "<span class='status-badge pending'> PENDING </span>";
 
             $detail = $res->fetch_assoc();
-            $calDetail = generateCalendarData($detail);
-            $transactions = getTransactionByExpCode($conn, $detail['EXPENSECODE']);
+            $calDetail = generateCalendarData($user, $detail);
+            $transactions = getTransactionByExpCode($conn, $user, $detail['EXPENSECODE']);
 
             $totalpaid = 0;
             $totalamount = 0;
@@ -111,7 +113,9 @@ switch ($function) {
 
     case 'saveExpenses':
         try {
+            $user = $_GET['user'];
             $formData = json_decode(file_get_contents("php://input"), true);
+
             $validatedData = buildExpense($conn, $formData);
             insertData($conn, TABLE_EXPENSE, $validatedData);
 
@@ -124,18 +128,19 @@ switch ($function) {
 
     case 'paidExpense':
         try {
+            $user = $_POST['user'];
             $expensecode = $_POST['expensecode'];
             $term = $_POST['term'];
             $paiddate = $_POST['paiddate'];
 
-            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE EXPENSECODE = '$expensecode' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL LIMIT 1");
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL LIMIT 1");
             if ($res->num_rows === 0) throw new Exception("Expense not found.");
             $expense = $res->fetch_assoc();
 
-            $res = $conn->query("SELECT * FROM " . TABLE_TRANS . " WHERE EXPENSECODE = '$expensecode' AND TERM = $term AND DELDATE IS NULL LIMIT 1");
+            $res = $conn->query("SELECT * FROM " . TABLE_TRANS . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND TERM = $term AND DELDATE IS NULL LIMIT 1");
             if ($res->num_rows > 0) throw new Exception("This term is already paid.");
 
-            $formattedTransactionData = buildPaidExpense($expense, $paiddate, $term);
+            $formattedTransactionData = buildPaidExpense($user, $expense, $paiddate, $term);
             insertData($conn, TABLE_TRANS, $formattedTransactionData);
             $ret["status"] = 200;
         } catch (Exception $e) {
@@ -163,6 +168,7 @@ function buildExpense($conn, $formData)
     }
 
     return [
+        'USERNAME' => $formData['user'],
         'CATEGORY' => $formData['selcategory'],
         'EXPENSECODE' => $code,
         'EXPENSENAME' => $formData['txtexpensename'],
@@ -176,6 +182,7 @@ function buildExpense($conn, $formData)
 }
 
 function buildPaidExpense(
+    string $user,
     array $expense,
     string $paiddate,
     string $term,
@@ -183,6 +190,7 @@ function buildPaidExpense(
 
     $transno = "T" . date("YmdHis") . str_pad($term, 3, '0', STR_PAD_LEFT) . $expense['EXPENSECODE'];
     return [
+        'USERNAME' => $user,
         'TRANSNO' => $transno,
         'EXPENSECODE' => $expense['EXPENSECODE'],
         'EXPENSEDATE' => $paiddate,

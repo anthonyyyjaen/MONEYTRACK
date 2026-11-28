@@ -69,11 +69,34 @@ function dateFormat($date)
     return date('F j, Y', strtotime($date));
 }
 
-function getCutoff()
+function getCutoff($user)
 {
+    $users = explode(",", USER);
+    $cutoffs = [
+        $users[0] => [
+            BIA_FIRSTCUTOFF_START,
+            BIA_FIRSTCUTOFF_END,
+            BIA_SECONDCUTOFF_START,
+            BIA_SECONDCUTOFF_END,
+        ],
+        $users[1] => [
+            TONY_FIRSTCUTOFF_START,
+            TONY_FIRSTCUTOFF_END,
+            TONY_SECONDCUTOFF_START,
+            TONY_SECONDCUTOFF_END,
+        ],
+    ];
+
+    return $cutoffs[$user];
+}
+
+function getCutoffStart($user)
+{
+    $cutoffs = getCutoff($user);
+
     return  [
-        1 => "First Cutoff (" . FIRSTCUTOFF_START . ")",
-        2 => "Second Cutoff (" . SECONDCUTOFF_START . ")"
+        1 => "First Cutoff (" . $cutoffs[0] . ")",
+        2 => "Second Cutoff (" . $cutoffs[2] . ")"
     ];
 }
 
@@ -101,13 +124,16 @@ function getYears($interval = 5)
 }
 
 function generateCalendarData(
+    string $user,
     array $detail,
     string $yearMonth = "",
     array $cutoff = [],
     string $color = "",
     array $transactions = []
 ) {
+    $cutoffs = getCutoff($user);
     $range = [];
+
 
     if ($detail['CUSTOMDAY']) {
         $range = getDateRange(
@@ -123,17 +149,17 @@ function generateCalendarData(
 
     // Determine cutoff date boundaries
     if (!empty($yearMonth)) {
-        $cutoff1Start = strtotime($yearMonth . '-' . FIRSTCUTOFF_START);
-        $cutoff1End = strtotime($yearMonth . '-' . FIRSTCUTOFF_END);
+        $cutoff1Start = strtotime($yearMonth . '-' . $cutoffs[0]);
+        $cutoff1End = strtotime($yearMonth . '-' . $cutoffs[1]);
 
-        $cutoff2Start = strtotime($yearMonth . '-' . SECONDCUTOFF_START);
+        $cutoff2Start = strtotime($yearMonth . '-' . $cutoffs[2]);
         $cutoff2End = strtotime(
-            date('Y-m-' . SECONDCUTOFF_END, strtotime($yearMonth . '-01 +1 month'))
+            date('Y-m-' . $cutoffs[3], strtotime($yearMonth . '-01 +1 month'))
         );
     }
 
     foreach ($range as $key => $date) {
-        if(isset($transactions[$date])) continue;
+        if (isset($transactions[$date])) continue;
 
         $dateTimestamp = strtotime($date);
 
@@ -237,9 +263,10 @@ function buildEnumElments($fieldname, $type)
 
 function getTransactionByExpCode(
     mysqli $conn,
+    string $user,
     string $expensecode
 ) {
-    $transRes = $conn->query("SELECT * FROM " . TABLE_TRANS . " WHERE EXPENSECODE = '$expensecode' AND DELDATE IS NULL ORDER BY SEQNO");
+    $transRes = $conn->query("SELECT * FROM " . TABLE_TRANS . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND DELDATE IS NULL ORDER BY SEQNO");
     $transactions = [];
 
     while ($row = $transRes->fetch_assoc()) {

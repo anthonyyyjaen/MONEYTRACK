@@ -1,6 +1,8 @@
 async function initDashboard() {
   // const closeModalBtns = document.querySelectorAll(".close-modal");
 
+  const userSelect = document.getElementById("userSelect");
+
   const selECCutoff = document.getElementById("seleccutoff");
   const selECMonth = document.getElementById("selecmonth");
   const selECYear = document.getElementById("selecyear");
@@ -15,6 +17,13 @@ async function initDashboard() {
   //     });
   //   });
   // });
+
+  userSelect.addEventListener("change", (e) => {
+    getCutoff();
+    getExpensesByCutoff();
+    getExpensesByMonth();
+    getTransactions();
+  });
 
   selECCutoff.addEventListener("change", (e) => {
     getExpensesByCutoff();
@@ -40,6 +49,8 @@ async function initDashboard() {
 }
 
 async function getCutoff() {
+  const user = document.getElementById("userSelect").value;
+
   const selECCutoff = document.getElementById("seleccutoff");
   const selECMonth = document.getElementById("selecmonth");
   const selECYear = document.getElementById("selecyear");
@@ -47,18 +58,35 @@ async function getCutoff() {
   const selEMMonth = document.getElementById("selemmonth");
   const selEMYear = document.getElementById("selemyear");
 
-  const response = await fetch("controllers/dashboard.php?fn=getCutoff");
-  const data = await response.json();
+  $.ajax({
+    url: "controllers/dashboard.php?fn=getCutoff",
+    type: "GET",
+    dataType: "json",
+    data: {
+      user: user,
+    },
+    success: function (data) {
+      if (data.status != 200) {
+        alert(data.error);
+      } else {
+        selECCutoff.innerHTML = data.cutoffs;
+        selECMonth.innerHTML = data.months;
+        selECYear.innerHTML = data.years;
 
-  selECCutoff.innerHTML = data.cutoffs;
-  selECMonth.innerHTML = data.months;
-  selECYear.innerHTML = data.years;
-
-  selEMMonth.innerHTML = data.months;
-  selEMYear.innerHTML = data.years;
+        selEMMonth.innerHTML = data.months;
+        selEMYear.innerHTML = data.years;
+      }
+    },
+    error: function (xhr, status, error) {
+      console.error("AJAX Error:", error);
+      console.error(xhr.responseText);
+    },
+  });
 }
 
 function getExpensesByCutoff() {
+  const user = document.getElementById("userSelect").value;
+
   const expensebycutofftablebody = document
     .getElementById("expensebycutoff-table")
     .querySelector("tbody");
@@ -78,13 +106,18 @@ function getExpensesByCutoff() {
     type: "GET",
     dataType: "json",
     data: {
+      user: user,
       cutoff: cutoff,
       month: month,
       year: year,
     },
     success: function (data) {
-      expensebycutofftablebody.innerHTML = data.tbody;
-      expensebycutofftablefoot.innerHTML = data.tfoot;
+      if (data.status != 200) {
+        alert(data.error);
+      } else {
+        expensebycutofftablebody.innerHTML = data.tbody;
+        expensebycutofftablefoot.innerHTML = data.tfoot;
+      }
     },
     error: function (xhr, status, error) {
       console.error("AJAX Error:", error);
@@ -94,6 +127,8 @@ function getExpensesByCutoff() {
 }
 
 function getExpensesByMonth() {
+  const user = document.getElementById("userSelect").value;
+
   const expensebymonthtablebody = document
     .getElementById("expensebymonth-table")
     .querySelector("tbody");
@@ -112,12 +147,17 @@ function getExpensesByMonth() {
     type: "GET",
     dataType: "json",
     data: {
+      user: user,
       month: month,
       year: year,
     },
     success: function (data) {
-      expensebymonthtablebody.innerHTML = data.tbody;
-      expensebymonthtablefoot.innerHTML = data.tfoot;
+      if (data.status != 200) {
+        alert(data.error);
+      } else {
+        expensebymonthtablebody.innerHTML = data.tbody;
+        expensebymonthtablefoot.innerHTML = data.tfoot;
+      }
     },
     error: function (xhr, status, error) {
       console.error("AJAX Error:", error);
@@ -127,6 +167,8 @@ function getExpensesByMonth() {
 }
 
 function getTransactions() {
+  const user = document.getElementById("userSelect").value;
+
   const transactionstablebody = document
     .getElementById("transactions-table")
     .querySelector("tbody");
@@ -137,8 +179,15 @@ function getTransactions() {
     url: "controllers/dashboard.php?fn=getTransactions",
     type: "GET",
     dataType: "json",
+    data: {
+      user: user,
+    },
     success: function (data) {
-      transactionstablebody.innerHTML = data.tbody;
+      if (data.status != 200) {
+        alert(data.error);
+      } else {
+        transactionstablebody.innerHTML = data.tbody;
+      }
     },
     error: function (xhr, status, error) {
       console.error("AJAX Error:", error);

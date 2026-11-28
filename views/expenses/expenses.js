@@ -147,30 +147,54 @@ async function getPayInterval() {
 }
 
 async function getExpenses() {
-  resetCalendar();
-  const response = await fetch("controllers/expenses.php?fn=getExpenses");
-  const data = await response.json();
+  const user = document.getElementById("userSelect").value;
 
-  $("#calendar").evoCalendar("addCalendarEvent", data.response);
+  resetCalendar();
+  $.ajax({
+    url: "controllers/expenses.php?fn=getExpenses",
+    type: "GET",
+    dataType: "json",
+    data: {
+      user: user,
+    },
+    success: function (data) {
+      if (data.status != 200) {
+        alert(data.error);
+      } else {
+        $("#calendar").evoCalendar("addCalendarEvent", data.response);
+      }
+    },
+    error: function (xhr, status, error) {
+      console.error("AJAX Error:", error);
+      console.error(xhr.responseText);
+    },
+  });
 }
 
 function getExpensesDetail(expensecode) {
+  const user = document.getElementById("userSelect").value;
+
   $.ajax({
     url: "controllers/expenses.php?fn=getExpense",
     type: "GET",
     dataType: "json",
     data: {
+      user: user,
       expensecode: expensecode,
     },
     success: function (data) {
-      $("#dtl-status").html(data.response.status);
-      $("#detail-timeline").html(data.response.timeline);
-      $("#dtl-category").html(data.response.detail.CATEGORY);
-      $("#dtl-expensename").html(data.response.detail.EXPENSENAME);
-      $("#dtl-expensecode").html(`(${data.response.detail.EXPENSECODE})`);
-      $("#dtl-totalpaid").html(data.response.detail.TOTALPAID);
-      $("#dtl-totalamount").html(data.response.detail.TOTALAMOUNT);
-      $("#dtl-balance").html(data.response.detail.BALANCE);
+      if (data.status != 200) {
+        alert(data.error);
+      } else {
+        $("#dtl-status").html(data.response.status);
+        $("#detail-timeline").html(data.response.timeline);
+        $("#dtl-category").html(data.response.detail.CATEGORY);
+        $("#dtl-expensename").html(data.response.detail.EXPENSENAME);
+        $("#dtl-expensecode").html(`(${data.response.detail.EXPENSECODE})`);
+        $("#dtl-totalpaid").html(data.response.detail.TOTALPAID);
+        $("#dtl-totalamount").html(data.response.detail.TOTALAMOUNT);
+        $("#dtl-balance").html(data.response.detail.BALANCE);
+      }
     },
     error: function (xhr, status, error) {
       console.error("AJAX Error:", error);
@@ -180,6 +204,9 @@ function getExpensesDetail(expensecode) {
 }
 
 function saveExpenses(formdata) {
+  const user = document.getElementById("userSelect").value;
+  formdata.user = user;
+
   $.ajax({
     url: "controllers/expenses.php?fn=saveExpenses",
     type: "POST",
@@ -223,11 +250,14 @@ function saveExpenses(formdata) {
 }
 
 function paidExpense(data) {
+  const user = document.getElementById("userSelect").value;
   const [expensecode, term, paiddate] = data.split("|");
+
   $.ajax({
     url: "controllers/expenses.php?fn=paidExpense",
     type: "POST",
     data: {
+      user: user,
       expensecode: expensecode,
       term: term,
       paiddate: paiddate,

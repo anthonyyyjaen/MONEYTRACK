@@ -12,7 +12,8 @@ $function = $_GET['fn'] ?? '';
 
 switch ($function) {
     case 'getCutoff':
-        $cutoffs = getCutoff();
+        $user = $_GET['user'];
+        $cutoffs = getCutoffStart($user);
         $months = getMonths();
         $years = getYears();
 
@@ -39,13 +40,13 @@ switch ($function) {
         break;
     case 'getExpensesByCutoff':
         try {
-
+            $user = $_GET['user'];
             $cutoff = empty($_GET['cutoff']) ? 1 : $_GET['cutoff'];
             $month = empty($_GET['month']) ? date("m") : $_GET['month'];
             $year = empty($_GET['year']) ? date("Y") : $_GET['year'];
             $yearMonth = "$year-$month";
 
-            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
             $tbody = "";
             $tfoot = "";
 
@@ -54,8 +55,8 @@ switch ($function) {
                 $tfoot = "";
                 $totalAmount = 0;
                 while ($detail = $res->fetch_assoc()) {
-                    $dates = generateCalendarData($detail, $yearMonth, [$cutoff]);
-                    $transactions = getTransactionByExpCode($conn, $detail['EXPENSECODE']);
+                    $dates = generateCalendarData($user, $detail, $yearMonth, [$cutoff]);
+                    $transactions = getTransactionByExpCode($conn, $user, $detail['EXPENSECODE']);
 
                     foreach ($dates as $date) {
                         $totalAmount += floatval($detail['AMOUNT']);
@@ -81,6 +82,8 @@ switch ($function) {
                     <td>$totalAmount</td>
                 </tr>
                 ";
+            } else {
+                $tbody .= "<tr><td colspan=4>No Result</td></tr>";
             }
 
             $ret["status"] = 200;
@@ -94,18 +97,19 @@ switch ($function) {
     case 'getExpensesByMonth':
         try {
 
+            $user = $_GET['user'];
             $month = empty($_GET['month']) ? date("m") : $_GET['month'];
             $year = empty($_GET['year']) ? date("Y") : $_GET['year'];
             $yearMonth = "$year-$month";
 
-            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
             $tbody = "";
             $tfoot = "";
             $totalAmount = 0;
             if ($res->num_rows > 0) {
                 while ($detail = $res->fetch_assoc()) {
-                    $dates = generateCalendarData($detail, $yearMonth, [1, 2]);
-                    $transactions = getTransactionByExpCode($conn, $detail['EXPENSECODE']);
+                    $dates = generateCalendarData($user, $detail, $yearMonth, [1, 2]);
+                    $transactions = getTransactionByExpCode($conn, $user, $detail['EXPENSECODE']);
 
                     foreach ($dates as $date) {
                         $totalAmount += floatval($detail['AMOUNT']);
@@ -131,6 +135,8 @@ switch ($function) {
                     <td>$totalAmount</td>
                 </tr>
             ";
+            } else {
+                $tbody .= "<tr><td colspan=4>No Result</td></tr>";
             }
 
             $ret["status"] = 200;
@@ -144,6 +150,8 @@ switch ($function) {
 
     case 'getTransactions':
         try {
+            $user = $_GET['user'];
+
             $tbody = "";
             $res = $conn->query("
                 SELECT T.TRANSNO, E.EXPENSENAME, T.TERM, T.PAIDAMT, T.PAIDDATE
@@ -151,6 +159,8 @@ switch ($function) {
                 INNER JOIN " . TABLE_EXPENSE . " E ON T.EXPENSECODE = E.EXPENSECODE
                 WHERE T.DELDATE IS NULL
                 AND E.DELDATE IS NULL
+                AND T.USERNAME = '$user'
+                AND E.USERNAME = '$user'
                 ORDER BY T.SEQNO DESC
             ");
             if ($res->num_rows === 0) {
