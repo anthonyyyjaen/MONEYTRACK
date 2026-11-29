@@ -8,6 +8,7 @@
   --warning-color: #856404;
   --on-warning-color: #fff3cd;
   --danger-color: #f94144;
+  --on-danger-color: #ffcdcd;
   --light-color: #fff2f9; /* #f8f9fa */
   --dark-color: #212529;
   --gray-color: #6c757d;
@@ -850,6 +851,11 @@ hr {
 .custom-table tbody tr.unpaid {
   background-color: var(--on-warning-color);
   color: var(--warning-color);
+}
+
+.custom-table tbody tr.late {
+  background-color: var(--on-danger-color);
+  color: var(--danger-color);
 }
 
 .custom-table-maxwidth {
