@@ -29,7 +29,7 @@ switch ($function) {
 
     case 'getExpenses':
         try {
-            $tbody .= "";
+            $tbody = "";
 
             $user = $_GET['user'];
 
