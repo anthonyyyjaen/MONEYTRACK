@@ -1,11 +1,13 @@
 async function initExpenses() {
   const closeModalBtns = document.querySelectorAll(".close-modal");
+
+  const searchExpensesBtn = document.getElementById("search-expenses");
   const addExpensesBtn = document.getElementById("add-expenses");
 
   const selPayInterval = document.getElementById("selpayinterval");
 
+  const searchExpensesModal = document.getElementById("search-expenses-modal");
   const addExpensesModal = document.getElementById("add-expenses-modal");
-
   const expensesDetailModal = document.getElementById("expenses-detail-modal");
 
   const formExpenses = document.getElementById("add-expenses-form");
@@ -63,6 +65,11 @@ async function initExpenses() {
       divCustomDay.style.display = "block";
       txtCustomDay.placeholder = "comma seperated";
     }
+  });
+
+  searchExpensesBtn.addEventListener("click", async () => {
+    await getExpenses();
+    searchExpensesModal.classList.add("active");
   });
 
   addExpensesBtn.addEventListener("click", () => {
@@ -149,9 +156,37 @@ async function getPayInterval() {
 async function getExpenses() {
   const user = document.getElementById("userSelect").value;
 
-  resetCalendar();
+  const searchexpensestablebody = document
+    .getElementById("search-expenses-table")
+    .querySelector("tbody");
+
   $.ajax({
     url: "controllers/expenses.php?fn=getExpenses",
+    type: "GET",
+    dataType: "json",
+    data: {
+      user: user,
+    },
+    success: function (data) {
+      if (data.status != 200) {
+        alert(data.error);
+      } else {
+        searchexpensestablebody.innerHTML = data.tbody;
+      }
+    },
+    error: function (xhr, status, error) {
+      console.error("AJAX Error:", error);
+      console.error(xhr.responseText);
+    },
+  });
+}
+
+async function getExpensesForCalendar() {
+  const user = document.getElementById("userSelect").value;
+
+  resetCalendar();
+  $.ajax({
+    url: "controllers/expenses.php?fn=getExpensesForCalendar",
     type: "GET",
     dataType: "json",
     data: {
@@ -273,7 +308,7 @@ function paidExpense(data) {
       }
 
       Swal.fire({
-        title: "Expense saved successfully!",
+        title: "Expense paid successfully!",
         icon: "success",
       }).then((result) => {
         if (result.isConfirmed) {

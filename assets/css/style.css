@@ -644,6 +644,16 @@ body {
   position: relative;
 }
 
+.modal-content-lg {
+  background-color: var(--light-color);
+  border-radius: var(--border-radius);
+  padding: 30px;
+  width: 100%;
+  max-width: 1000px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+  position: relative;
+}
+
 .close-modal {
   position: absolute;
   top: 15px;

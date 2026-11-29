@@ -29,6 +29,45 @@ switch ($function) {
 
     case 'getExpenses':
         try {
+            $tbody .= "";
+
+            $user = $_GET['user'];
+
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL ORDER BY ADDDATE DESC");
+            if ($res->num_rows !== 0) {
+                while ($row = $res->fetch_assoc()) {
+                    $terms = generateCalendarData($user, $row);
+                    $transactions = getTransactionByExpCode($conn, $user, $row['EXPENSECODE']);
+                    $history = count($transactions) . " / " . count($terms);
+
+                    $tbody .= "
+                        <tr>
+                            <td>{$row['CATEGORY']}</td>
+                            <td>{$row['EXPENSECODE']}</td>
+                            <td>{$row['EXPENSENAME']}</td>
+                            <td>{$row['PAYINTERVAL']}</td>
+                            <td>{$row['EXPENSESTART']}</td>
+                            <td>{$row['EXPENSEEND']}</td>
+                            <td>{$row['AMOUNT']}</td>
+                            <td>{$row['STATUS']}</td>
+                            <td>{$history}</td>
+                        </tr>
+                    ";
+                }
+            } else {
+                $tbody .= "<tr><td colspan=4>No Expense</td></tr>";
+            }
+
+            $ret["status"] = 200;
+            $ret['tbody'] = $tbody;
+        } catch (Exception $e) {
+            $ret['status'] = 400;
+            $ret['error'] = $e->getMessage();
+        }
+        break;
+
+    case 'getExpensesForCalendar':
+        try {
             $user = $_GET['user'];
             $caledarDetails = [];
 
@@ -115,11 +154,15 @@ switch ($function) {
         try {
             $formData = json_decode(file_get_contents("php://input"), true);
 
+            $conn->begin_transaction();
+
             $validatedData = buildExpense($conn, $formData);
             insertData($conn, TABLE_EXPENSE, $validatedData);
 
+            $conn->commit();
             $ret["status"] = 200;
         } catch (Exception $e) {
+            $conn->rollback();
             $ret['status'] = 400;
             $ret['error'] = $e->getMessage();
         }
@@ -131,7 +174,6 @@ switch ($function) {
             $expensecode = $_POST['expensecode'];
             $term = $_POST['term'];
             $paiddate = $_POST['paiddate'];
-
             $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL LIMIT 1");
             if ($res->num_rows === 0) throw new Exception("Expense not found.");
             $expense = $res->fetch_assoc();
@@ -139,10 +181,28 @@ switch ($function) {
             $res = $conn->query("SELECT * FROM " . TABLE_TRANS . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND TERM = $term AND DELDATE IS NULL LIMIT 1");
             if ($res->num_rows > 0) throw new Exception("This term is already paid.");
 
+            $conn->begin_transaction();
+
+            $terms = generateCalendarData($user, $expense);
+            $transactions = getTransactionByExpCode($conn, $user, $expense['EXPENSECODE']);
+
             $formattedTransactionData = buildPaidExpense($user, $expense, $paiddate, $term);
             insertData($conn, TABLE_TRANS, $formattedTransactionData);
+
+            if (count($terms) == (count($transactions) + 1)) {
+                $statusData = ['STATUS' => EXPSTATUS_PAID];
+                $where = [
+                    'EXPENSECODE' => $expensecode,
+                    'STATUS' => EXPSTATUS_PENDING,
+                    'DELDATE' => null
+                ];
+                updateData($conn, TABLE_EXPENSE, $statusData, $where);
+            }
+
+            $conn->commit();
             $ret["status"] = 200;
         } catch (Exception $e) {
+            $conn->rollback();
             $ret['status'] = 400;
             $ret['error'] = $e->getMessage();
         }

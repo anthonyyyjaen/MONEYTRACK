@@ -46,7 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Render specific content when section changes
         if (section === "expenses") {
-          getExpenses();
+          getExpensesForCalendar();
         }
       });
     });

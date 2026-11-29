@@ -1,13 +1,48 @@
 <section id="expenses" class="content-section">
   <div class="section-header">
     <h2>Expenses</h2>
-    <button id="add-expenses" class="btn btn-primary">
-      <i class="fas fa-plus"></i> Add Expenses
-    </button>
+
+    <div>
+      <button id="search-expenses" class="btn btn-primary">
+        <i class="fas fa-search"></i> Search
+      </button>
+      <button id="add-expenses" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Add Expenses
+      </button>
+    </div>
   </div>
 
   <div class="expenses-table">
     <div id="calendar"></div>
+  </div>
+
+  <div class="modal" id="search-expenses-modal">
+    <div class="modal-content-lg">
+      <span id="close-modal" class="close-modal">&times;</span>
+      <h2>Search Expenses</h2>
+      <hr>
+      <table id="search-expenses-table" class="custom-table">
+        <thead>
+          <tr>
+            <th rowspan="2">Category</th>
+            <th colspan="2">Expense</th>
+            <th rowspan="2">Pay Interval</th>
+            <th colspan="2">Expense</th>
+            <th rowspan="2">Amount</th>
+            <th rowspan="2">Status</th>
+            <th rowspan="2">History</th>
+          </tr>
+          <tr>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
   </div>
 
   <div class="modal" id="add-expenses-modal">
