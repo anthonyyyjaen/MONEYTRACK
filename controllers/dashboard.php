@@ -66,10 +66,10 @@ switch ($function) {
                         $types = explode("-", $date['type']);
                         $status = "";
 
-                        if($date['date'] < date("Y-m-d")) $status = "late";
+                        if(empty($transactions[$date['date']]) && $date['date'] < date("Y-m-d")) $status = "late";
                         else if(empty($transactions[$date['date']])) $status = "unpaid";
                         else if(!empty($transactions[$date['date']])) $status = "paid";
-                        
+
                         $tbody .= "
                         <tr class='$status'>
                             <td>{$types[0]}</td>
