@@ -1,6 +1,15 @@
 document.addEventListener("DOMContentLoaded", async () => {
+  window.showLoading = function () {
+    document.getElementById("loadingScreen").classList.remove("hide");
+  };
+
+  window.hideLoading = function () {
+    document.getElementById("loadingScreen").classList.add("hide");
+  };
+
   await loadHtml();
 
+  const userSelect = document.getElementById("userSelect");
   const themeToggle = document.getElementById("theme-icon");
   const navItems = document.querySelectorAll(".main-nav li");
   const contentSections = document.querySelectorAll(".content-section");
@@ -9,6 +18,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   $("#calendar").evoCalendar({
     theme: "Royal Navy",
+  });
+
+  userSelect.addEventListener("change", (e) => {
+    handleUser();
   });
 
   async function loadHtml() {
@@ -63,5 +76,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       themeToggle.classList.remove("fa-moon");
       themeToggle.classList.add("fa-sun");
     }
+  }
+
+  async function handleUser() {
+    await getCutoff();
+    await getExpensesByCutoff();
+    await getExpensesByMonth();
+    await getTransactions();
+    await getExpensesForCalendar();
+    await toggleTheme();
   }
 });

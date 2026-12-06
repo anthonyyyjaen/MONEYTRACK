@@ -154,6 +154,7 @@ async function getPayInterval() {
 }
 
 async function getExpenses() {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
 
   const searchexpensestablebody = document
@@ -178,10 +179,14 @@ async function getExpenses() {
       console.error("AJAX Error:", error);
       console.error(xhr.responseText);
     },
+    complete: function () {
+      window.hideLoading();
+    },
   });
 }
 
 async function getExpensesForCalendar() {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
 
   resetCalendar();
@@ -203,10 +208,14 @@ async function getExpensesForCalendar() {
       console.error("AJAX Error:", error);
       console.error(xhr.responseText);
     },
+    complete: function () {
+      window.hideLoading();
+    },
   });
 }
 
 function getExpensesDetail(expensecode) {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
 
   $.ajax({
@@ -235,10 +244,14 @@ function getExpensesDetail(expensecode) {
       console.error("AJAX Error:", error);
       console.error(xhr.responseText);
     },
+    complete: function () {
+      window.hideLoading();
+    },
   });
 }
 
 function saveExpenses(formdata) {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
   formdata.user = user;
 
@@ -281,10 +294,14 @@ function saveExpenses(formdata) {
         icon: "error",
       });
     },
+    complete: function () {
+      window.hideLoading();
+    },
   });
 }
 
 function paidExpense(data) {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
   const [expensecode, term, paiddate] = data.split("|");
 
@@ -330,6 +347,9 @@ function paidExpense(data) {
         title: message,
         icon: "error",
       });
+    },
+    complete: function () {
+      window.hideLoading();
     },
   });
 }

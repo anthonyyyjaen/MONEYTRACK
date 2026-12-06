@@ -1,8 +1,6 @@
 async function initDashboard() {
   // const closeModalBtns = document.querySelectorAll(".close-modal");
 
-  const userSelect = document.getElementById("userSelect");
-
   const selECCutoff = document.getElementById("seleccutoff");
   const selECMonth = document.getElementById("selecmonth");
   const selECYear = document.getElementById("selecyear");
@@ -17,13 +15,6 @@ async function initDashboard() {
   //     });
   //   });
   // });
-
-  userSelect.addEventListener("change", (e) => {
-    getCutoff();
-    getExpensesByCutoff();
-    getExpensesByMonth();
-    getTransactions();
-  });
 
   selECCutoff.addEventListener("change", (e) => {
     getExpensesByCutoff();
@@ -42,13 +33,14 @@ async function initDashboard() {
     getExpensesByMonth();
   });
 
-  getCutoff();
-  getExpensesByCutoff();
-  getExpensesByMonth();
-  getTransactions();
+  await getCutoff();
+  await getExpensesByCutoff();
+  await getExpensesByMonth();
+  await getTransactions();
 }
 
 async function getCutoff() {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
 
   const selECCutoff = document.getElementById("seleccutoff");
@@ -81,10 +73,14 @@ async function getCutoff() {
       console.error("AJAX Error:", error);
       console.error(xhr.responseText);
     },
+    complete: function () {
+      window.hideLoading();
+    },
   });
 }
 
 function getExpensesByCutoff() {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
 
   const expensebycutofftablebody = document
@@ -123,10 +119,14 @@ function getExpensesByCutoff() {
       console.error("AJAX Error:", error);
       console.error(xhr.responseText);
     },
+    complete: function () {
+      window.hideLoading();
+    },
   });
 }
 
 function getExpensesByMonth() {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
 
   const expensebymonthtablebody = document
@@ -163,10 +163,14 @@ function getExpensesByMonth() {
       console.error("AJAX Error:", error);
       console.error(xhr.responseText);
     },
+    complete: function () {
+      window.hideLoading();
+    },
   });
 }
 
 function getTransactions() {
+  window.showLoading();
   const user = document.getElementById("userSelect").value;
 
   const transactionstablebody = document
@@ -192,6 +196,9 @@ function getTransactions() {
     error: function (xhr, status, error) {
       console.error("AJAX Error:", error);
       console.error(xhr.responseText);
+    },
+    complete: function () {
+      window.hideLoading();
     },
   });
 }
