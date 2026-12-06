@@ -46,7 +46,7 @@ switch ($function) {
             $year = empty($_GET['year']) ? date("Y") : $_GET['year'];
             $yearMonth = "$year-$month";
 
-            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND DELDATE IS NULL");
             $tbody = "";
             $tfoot = "";
 
@@ -107,7 +107,7 @@ switch ($function) {
             $year = empty($_GET['year']) ? date("Y") : $_GET['year'];
             $yearMonth = "$year-$month";
 
-            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL");
+            $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND DELDATE IS NULL");
             $tbody = "";
             $tfoot = "";
             $totalAmount = 0;
