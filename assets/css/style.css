@@ -830,7 +830,7 @@ hr {
 }
 
 .custom-table tbody tr:nth-child(even) {
-  background: var(--);
+  background: #f8f9fa;
   color: black;
 }
 
