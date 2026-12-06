@@ -635,6 +635,20 @@ body {
   display: flex;
 }
 
+.modal-header {
+  flex-shrink: 0;
+  background: var(--light-color);
+  position: relative;
+  z-index: 10;
+}
+
+.modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
 .modal-content {
   background-color: var(--light-color);
   border-radius: var(--border-radius);
@@ -643,6 +657,11 @@ body {
   max-width: 500px;
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
   position: relative;
+  max-height: 90vh;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .modal-content-lg {
@@ -653,6 +672,11 @@ body {
   max-width: 1000px;
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
   position: relative;
+  max-height: 90vh;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .close-modal {
