@@ -328,6 +328,7 @@ function buildExpense($conn, $formData)
         } else {
             return [
                 'EXPENSENAME' => $formData['txtexpensename'],
+                'AMOUNT' => round($formData['txtamount'], 2),
 
                 'QUERY' => 'UPDATE'
             ];
