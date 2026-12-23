@@ -275,7 +275,7 @@ function buildExpense($conn, $formData)
     }
 
     if (empty($formData['txtseqno'])) {
-        return [
+        $data = [
             'USERNAME' => $user,
             'CATEGORY' => $formData['selcategory'],
             'EXPENSECODE' => $code,
@@ -289,6 +289,11 @@ function buildExpense($conn, $formData)
 
             'QUERY' => 'INSERT'
         ];
+
+        $newTransaction = buildPaidExpense($user, $data, $data['EXPENSESTART'], 1);
+        insertData($conn, TABLE_TRANS, $newTransaction);
+
+        return $data;
     } else {
         $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE SEQNO = {$formData['txtseqno']} AND DELDATE IS NULL LIMIT 1");
         if ($res->num_rows === 0) throw new Exception("Error 001 : Expense not found.");
