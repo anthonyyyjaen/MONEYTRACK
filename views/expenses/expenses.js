@@ -182,11 +182,13 @@ async function editExpense(expensecode) {
         });
       } else {
         $("#divexpensecode").show();
+        $("#divispaid").hide();
         $("#selcategory").prop("disabled", true);
         $("#selpayinterval").prop("disabled", true);
         $("#txtstartdate").prop("disabled", true);
         $("#txtenddate").prop("disabled", true);
         $("#txtcustomday").prop("disabled", true);
+        $("#txtispaid").prop("disabled", true);
 
         $("#txtseqno").val(data.expense.SEQNO);
         $("#txtexpensecode").val(data.expense.EXPENSECODE);

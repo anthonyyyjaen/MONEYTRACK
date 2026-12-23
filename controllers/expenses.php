@@ -175,17 +175,18 @@ switch ($function) {
             $conn->begin_transaction();
 
             $validatedData = buildExpense($conn, $formData);
-            $query = $validatedData['QUERY'];
-            unset($validatedData['QUERY']);
+            print_r($validatedData);
+            // $query = $validatedData['QUERY'];
+            // unset($validatedData['QUERY']);
 
-            if ($query == 'INSERT') {
-                insertData($conn, TABLE_EXPENSE, $validatedData);
-            } else if ($query == 'UPDATE' && $formData['txtseqno'] != '') {
-                $where = ['SEQNO' => $formData['txtseqno']];
-                updateData($conn, TABLE_EXPENSE, $validatedData, $where);
-            } else throw new Exception("Error 009 : Undefined query.");
+            // if ($query == 'INSERT') {
+            //     insertData($conn, TABLE_EXPENSE, $validatedData);
+            // } else if ($query == 'UPDATE' && $formData['txtseqno'] != '') {
+            //     $where = ['SEQNO' => $formData['txtseqno']];
+            //     updateData($conn, TABLE_EXPENSE, $validatedData, $where);
+            // } else throw new Exception("Error 009 : Undefined query.");
 
-            $conn->commit();
+            // $conn->commit();
             $ret["status"] = 200;
         } catch (Exception $e) {
             $conn->rollback();
@@ -285,7 +286,7 @@ function buildExpense($conn, $formData)
             'EXPENSEEND' => empty($formData['txtenddate']) ? null : $formData['txtenddate'],
             'CUSTOMDAY' => empty($formData['txtcustomday']) ? null : $formData['txtcustomday'],
             'AMOUNT' => round($formData['txtamount'], 2),
-            'STATUS' => EXPSTATUS_PENDING,
+            'STATUS' => $formData['txtispaid'] == "Y" ? EXPSTATUS_PAID : EXPSTATUS_PENDING,
 
             'QUERY' => 'INSERT'
         ];
