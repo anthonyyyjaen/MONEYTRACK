@@ -175,18 +175,17 @@ switch ($function) {
             $conn->begin_transaction();
 
             $validatedData = buildExpense($conn, $formData);
-            print_r($validatedData);
-            // $query = $validatedData['QUERY'];
-            // unset($validatedData['QUERY']);
+            $query = $validatedData['QUERY'];
+            unset($validatedData['QUERY']);
 
-            // if ($query == 'INSERT') {
-            //     insertData($conn, TABLE_EXPENSE, $validatedData);
-            // } else if ($query == 'UPDATE' && $formData['txtseqno'] != '') {
-            //     $where = ['SEQNO' => $formData['txtseqno']];
-            //     updateData($conn, TABLE_EXPENSE, $validatedData, $where);
-            // } else throw new Exception("Error 009 : Undefined query.");
+            if ($query == 'INSERT') {
+                insertData($conn, TABLE_EXPENSE, $validatedData);
+            } else if ($query == 'UPDATE' && $formData['txtseqno'] != '') {
+                $where = ['SEQNO' => $formData['txtseqno']];
+                updateData($conn, TABLE_EXPENSE, $validatedData, $where);
+            } else throw new Exception("Error 009 : Undefined query.");
 
-            // $conn->commit();
+            $conn->commit();
             $ret["status"] = 200;
         } catch (Exception $e) {
             $conn->rollback();
