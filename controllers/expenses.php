@@ -275,6 +275,7 @@ function buildExpense($conn, $formData)
     }
 
     if (empty($formData['txtseqno'])) {
+        $ispaid = isset($formData['txtispaid']) && $formData['txtispaid'] == "Y" ? true : false;
         $data = [
             'USERNAME' => $user,
             'CATEGORY' => $formData['selcategory'],
@@ -285,7 +286,7 @@ function buildExpense($conn, $formData)
             'EXPENSEEND' => empty($formData['txtenddate']) ? null : $formData['txtenddate'],
             'CUSTOMDAY' => empty($formData['txtcustomday']) ? null : $formData['txtcustomday'],
             'AMOUNT' => round($formData['txtamount'], 2),
-            'STATUS' => $formData['txtispaid'] == "Y" ? EXPSTATUS_PAID : EXPSTATUS_PENDING,
+            'STATUS' => $ispaid ? EXPSTATUS_PAID : EXPSTATUS_PENDING,
 
             'QUERY' => 'INSERT'
         ];
