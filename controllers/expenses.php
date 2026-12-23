@@ -27,6 +27,22 @@ switch ($function) {
         $ret["response"] = buildEnumElments("Pay Interval", $type);
         break;
 
+    case 'edit':
+
+        $user = $_GET['user'];
+        $expensecode = $_GET['expensecode'];
+
+        $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' LIMIT 1");
+        if ($res->num_rows === 0) throw new Exception("Error 002 : Expense not found.");
+
+        $expense = $res->fetch_assoc();
+        if ($expense['STATUS'] != EXPSTATUS_PENDING) throw new Exception("Error 003 : This expense is not allowed to edit.");
+
+
+        $ret["status"] = 200;
+        $ret["expense"] = $expense;
+        break;
+
     case 'getExpenses':
         try {
             $tbody = "";
@@ -39,6 +55,7 @@ switch ($function) {
                     $terms = generateCalendarData($user, $row);
                     $transactions = getTransactionByExpCode($conn, $user, $row['EXPENSECODE']);
                     $history = count($transactions) . " / " . count($terms);
+                    $actions = tableAction($row['EXPENSECODE'], "Expense");
 
                     $tbody .= "
                         <tr>
@@ -51,6 +68,7 @@ switch ($function) {
                             <td>{$row['AMOUNT']}</td>
                             <td>{$row['STATUS']}</td>
                             <td>{$history}</td>
+                            <td>{$actions}</td>
                         </tr>
                     ";
                 }
@@ -98,7 +116,7 @@ switch ($function) {
             $expensecode = $_GET['expensecode'];
 
             $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL LIMIT 1");
-            if ($res->num_rows === 0) throw new Exception("Expense not found");
+            if ($res->num_rows === 0) throw new Exception("Error 004 : Expense not found.");
 
             $status = "<span class='status-badge pending'> PENDING </span>";
 
@@ -157,7 +175,15 @@ switch ($function) {
             $conn->begin_transaction();
 
             $validatedData = buildExpense($conn, $formData);
-            insertData($conn, TABLE_EXPENSE, $validatedData);
+            $query = $validatedData['QUERY'];
+            unset($validatedData['QUERY']);
+
+            if ($query == 'INSERT') {
+                insertData($conn, TABLE_EXPENSE, $validatedData);
+            } else if ($query == 'UPDATE' && $formData['txtseqno'] != '') {
+                $where = ['SEQNO' => $formData['txtseqno']];
+                updateData($conn, TABLE_EXPENSE, $validatedData, $where);
+            } else throw new Exception("Error 009 : Undefined query.");
 
             $conn->commit();
             $ret["status"] = 200;
@@ -175,11 +201,11 @@ switch ($function) {
             $term = $_POST['term'];
             $paiddate = $_POST['paiddate'];
             $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND STATUS = '" . EXPSTATUS_PENDING . "' AND DELDATE IS NULL LIMIT 1");
-            if ($res->num_rows === 0) throw new Exception("Expense not found.");
+            if ($res->num_rows === 0) throw new Exception("Error 005 : Expense not found.");
             $expense = $res->fetch_assoc();
 
             $res = $conn->query("SELECT * FROM " . TABLE_TRANS . " WHERE USERNAME = '$user' AND EXPENSECODE = '$expensecode' AND TERM = $term AND DELDATE IS NULL LIMIT 1");
-            if ($res->num_rows > 0) throw new Exception("This term is already paid.");
+            if ($res->num_rows > 0) throw new Exception("Error 006 : This term is already paid.");
 
             $conn->begin_transaction();
 
@@ -208,6 +234,28 @@ switch ($function) {
         }
         break;
 
+    case 'deleteExpense':
+        try {
+            $user = $_POST['user'];
+            $expensecode = $_POST['expensecode'];
+
+            $conn->begin_transaction();
+
+            $where = [
+                'USERNAME' => $user,
+                'EXPENSECODE' => $expensecode
+            ];
+            deleteData($conn, TABLE_EXPENSE, $where);
+
+            $conn->commit();
+            $ret["status"] = 200;
+        } catch (Exception $e) {
+            $conn->rollback();
+            $ret['status'] = 400;
+            $ret['error'] = $e->getMessage();
+        }
+        break;
+
     default:
         $ret['status'] = 404;
         $ret['error'] = 'Undefined Function.';
@@ -218,26 +266,73 @@ echo json_encode($ret);
 
 function buildExpense($conn, $formData)
 {
+    $user = $formData['user'];
     $code = "";
-
     while ($code == "") {
         $radcode = strtoupper(substr(bin2hex(random_bytes(4)), 0, 10));
         $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE EXPENSECODE = '$radcode' AND DELDATE IS NULL LIMIT 1");
         if ($res->num_rows === 0) $code = $radcode;
     }
 
-    return [
-        'USERNAME' => $formData['user'],
-        'CATEGORY' => $formData['selcategory'],
-        'EXPENSECODE' => $code,
-        'EXPENSENAME' => $formData['txtexpensename'],
-        'PAYINTERVAL' => $formData['selpayinterval'],
-        'EXPENSESTART' => empty($formData['txtstartdate']) ? null : $formData['txtstartdate'],
-        'EXPENSEEND' => empty($formData['txtenddate']) ? null : $formData['txtenddate'],
-        'CUSTOMDAY' => empty($formData['txtcustomday']) ? null : $formData['txtcustomday'],
-        'AMOUNT' => round($formData['txtamount'], 2),
-        'STATUS' => 'Pending'
-    ];
+    if (empty($formData['txtseqno'])) {
+        return [
+            'USERNAME' => $user,
+            'CATEGORY' => $formData['selcategory'],
+            'EXPENSECODE' => $code,
+            'EXPENSENAME' => $formData['txtexpensename'],
+            'PAYINTERVAL' => $formData['selpayinterval'],
+            'EXPENSESTART' => empty($formData['txtstartdate']) ? null : $formData['txtstartdate'],
+            'EXPENSEEND' => empty($formData['txtenddate']) ? null : $formData['txtenddate'],
+            'CUSTOMDAY' => empty($formData['txtcustomday']) ? null : $formData['txtcustomday'],
+            'AMOUNT' => round($formData['txtamount'], 2),
+            'STATUS' => EXPSTATUS_PENDING,
+
+            'QUERY' => 'INSERT'
+        ];
+    } else {
+        $res = $conn->query("SELECT * FROM " . TABLE_EXPENSE . " WHERE SEQNO = {$formData['txtseqno']} AND DELDATE IS NULL LIMIT 1");
+        if ($res->num_rows === 0) throw new Exception("Error 001 : Expense not found.");
+        $expense = $res->fetch_assoc();
+
+        if (
+            $expense['AMOUNT'] != number_format($formData['txtamount'], 2, ".", "")
+            && $expense['PAYINTERVAL'] != "ONCE"
+        ) {
+            $transRes = $conn->query("SELECT * FROM " . TABLE_TRANS . " WHERE USERNAME = '$user' AND EXPENSECODE = '{$expense['EXPENSECODE']}' AND DELDATE IS NULL ORDER BY SEQNO DESC LIMIT 1");
+            if ($transRes->num_rows == 0) throw new Exception("Error 010 : Transaction not found.");
+            $transaction = $transRes->fetch_assoc();
+
+            $data = [
+                'STATUS' => EXPSTATUS_PAID,
+                'EXPENSEEND' => $transaction['EXPENSEDATE']
+            ];
+            $where = ['SEQNO' => $expense['SEQNO']];
+            updateData($conn, TABLE_EXPENSE, $data, $where);
+
+            $newExpenseStart = date('Y-m-d', strtotime(getNextInterval($expense['PAYINTERVAL']), strtotime($transaction['EXPENSEDATE'])));
+
+            return [
+                'USERNAME' => $user,
+                'CATEGORY' => $expense['CATEGORY'],
+                'EXPENSECODE' => $code,
+                'EXPENSENAME' => $formData['txtexpensename'],
+                'PAYINTERVAL' => $expense['PAYINTERVAL'],
+                'EXPENSESTART' => $newExpenseStart,
+                'EXPENSEEND' => $expense['EXPENSEEND'],
+                'CUSTOMDAY' => $expense['CUSTOMDAY'],
+                'AMOUNT' => round($formData['txtamount'], 2),
+                'STATUS' => EXPSTATUS_PENDING,
+
+                'QUERY' => 'INSERT'
+            ];
+        } else {
+            return [
+                'EXPENSENAME' => $formData['txtexpensename'],
+
+                'QUERY' => 'UPDATE'
+            ];
+        }
+    }
 }
 
 function buildPaidExpense(

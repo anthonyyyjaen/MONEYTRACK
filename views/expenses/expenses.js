@@ -7,16 +7,22 @@ async function initExpenses() {
   const selPayInterval = document.getElementById("selpayinterval");
 
   const searchExpensesModal = document.getElementById("search-expenses-modal");
-  const addExpensesModal = document.getElementById("add-expenses-modal");
+  const expensesFormModal = document.getElementById("expenses-form-modal");
   const expensesDetailModal = document.getElementById("expenses-detail-modal");
 
-  const formExpenses = document.getElementById("add-expenses-form");
+  const formExpenses = document.getElementById("expenses-form");
+
+  // closeModalBtns.forEach((btn) => {
+  //   btn.addEventListener("click", () => {
+  //     document.querySelectorAll(".modal").forEach((modal) => {
+  //       modal.classList.remove("active");
+  //     });
+  //   });
+  // });
 
   closeModalBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".modal").forEach((modal) => {
-        modal.classList.remove("active");
-      });
+      btn.closest(".modal").classList.remove("active");
     });
   });
 
@@ -73,7 +79,13 @@ async function initExpenses() {
   });
 
   addExpensesBtn.addEventListener("click", () => {
-    addExpensesModal.classList.add("active");
+    const expensesModalTitle = document.getElementById("expense-modal-title");
+
+    expensesModalTitle.textContent = "Add Expenses";
+    expensesFormModal.classList.add("active");
+    formExpenses.reset();
+
+    expensesFormModal.classList.add("active");
   });
 
   formExpenses.addEventListener("submit", (e) => {
@@ -135,6 +147,113 @@ async function initExpenses() {
   await getPayInterval();
 }
 
+async function viewExpense(expensecode) {
+  const expensesDetailModal = document.getElementById("expenses-detail-modal");
+  expensesDetailModal.classList.add("active");
+
+  getExpensesDetail(expensecode);
+}
+async function editExpense(expensecode) {
+  const expensesModalTitle = document.getElementById("expense-modal-title");
+  const expensesFormModal = document.getElementById("expenses-form-modal");
+  const formExpenses = document.getElementById("expenses-form");
+  const selPayInterval = document.getElementById("selpayinterval");
+
+  expensesModalTitle.textContent = "Edit Expenses";
+  expensesFormModal.classList.add("active");
+  formExpenses.reset();
+
+  window.showLoading();
+  const user = document.getElementById("userSelect").value;
+
+  $.ajax({
+    url: "controllers/expenses.php?fn=edit",
+    type: "GET",
+    dataType: "json",
+    data: {
+      user: user,
+      expensecode: expensecode,
+    },
+    success: function (data) {
+      if (data.status != 200) {
+        Swal.fire({
+          title: data.error,
+          icon: "error",
+        });
+      } else {
+        $("#divexpensecode").show();
+        $("#selcategory").prop("disabled", true);
+        $("#selpayinterval").prop("disabled", true);
+        $("#txtstartdate").prop("disabled", true);
+        $("#txtenddate").prop("disabled", true);
+        $("#txtcustomday").prop("disabled", true);
+
+        $("#txtseqno").val(data.expense.SEQNO);
+        $("#txtexpensecode").val(data.expense.EXPENSECODE);
+        $("#selcategory").val(data.expense.CATEGORY);
+        $("#txtexpensename").val(data.expense.EXPENSENAME);
+
+        // $("#selpayinterval").val(data.expense.PAYINTERVAL).trigger("change");
+        selPayInterval.value = data.expense.PAYINTERVAL;
+        selPayInterval.dispatchEvent(
+          new Event("change", {
+            bubbles: true,
+          }),
+        );
+
+        $("#txtstartdate").val(data.expense.EXPENSESTART);
+        $("#txtenddate").val(data.expense.EXPENSEEND);
+        $("#txtcustomday").val(data.expense.CUSTOMDAY);
+        $("#txtamount").val(data.expense.AMOUNT);
+      }
+    },
+    error: function (xhr, status, error) {
+      console.error("AJAX Error:", error);
+      console.error(xhr.responseText);
+    },
+    complete: function () {
+      window.hideLoading();
+    },
+  });
+}
+async function deleteExpense(expensecode) {
+  const user = document.getElementById("userSelect").value;
+
+  $.ajax({
+    url: "controllers/expenses.php?fn=deleteExpense",
+    type: "POST",
+    dataType: "json",
+    data: {
+      user: user,
+      expensecode: expensecode,
+    },
+    success: function (data) {
+      if (data.status != 200) {
+        Swal.fire({
+          title: data.error,
+          icon: "error",
+        });
+      } else {
+        Swal.fire({
+          title: "Expense deleted successfully!",
+          icon: "success",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            window.location.reload();
+          }
+        });
+      }
+    },
+    error: function (xhr, status, error) {
+      console.error("AJAX Error:", error);
+      console.error(xhr.responseText);
+    },
+    complete: function () {
+      window.hideLoading();
+    },
+  });
+}
+
 async function getCategory() {
   const selCategory = document.getElementById("selcategory");
 
@@ -170,7 +289,10 @@ async function getExpenses() {
     },
     success: function (data) {
       if (data.status != 200) {
-        alert(data.error);
+        Swal.fire({
+          title: data.error,
+          icon: "error",
+        });
       } else {
         searchexpensestablebody.innerHTML = data.tbody;
       }
@@ -199,7 +321,10 @@ async function getExpensesForCalendar() {
     },
     success: function (data) {
       if (data.status != 200) {
-        alert(data.error);
+        Swal.fire({
+          title: data.error,
+          icon: "error",
+        });
       } else {
         $("#calendar").evoCalendar("addCalendarEvent", data.response);
       }
@@ -228,7 +353,10 @@ function getExpensesDetail(expensecode) {
     },
     success: function (data) {
       if (data.status != 200) {
-        alert(data.error);
+        Swal.fire({
+          title: data.error,
+          icon: "error",
+        });
       } else {
         $("#dtl-status").html(data.response.status);
         $("#detail-timeline").html(data.response.timeline);

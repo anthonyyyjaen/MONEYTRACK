@@ -59,6 +59,32 @@ function calendarColor($index)
     return $colors[$index];
 }
 
+function tableAction($index, $name)
+{
+    return  "
+    <div style='display:flex; align-items:center; justify-content:center; gap:8px;'>
+        <button type='button'
+            title='View'
+            onclick='view{$name}(\"$index\")'
+            style='border:0; background:none; color:#17a2b8; cursor:pointer; font-size:16px;'>
+            <i class='fa fa-eye'></i>
+        </button>
+        <button type='button'
+            title='Edit'
+            onclick='edit{$name}(\"$index\")'
+            style='border:0; background:none; color:#f0ad4e; cursor:pointer; font-size:16px;'>
+            <i class='fa fa-pencil'></i>
+        </button>
+        <button type='button'
+            title='Delete'
+            onclick='delete{$name}(\"$index\")'
+            style='border:0; background:none; color:#dc3545; cursor:pointer; font-size:16px;'>
+            <i class='fa fa-trash'></i>
+        </button>
+    </div>
+";
+}
+
 function numberFormat($value)
 {
     return MONEYSIGN . " " . number_format($value, 2);
@@ -209,6 +235,14 @@ function generateCalendarData(
     return $details;
 }
 
+function getNextInterval($interval) {
+    if($interval == 'Monthly') return "+1 month";
+    else if($interval == "Bimonthly") return "+15 days";
+    else if($interval == "Weekly") return "+1 week";
+    else if($interval == "Daily") return "+1 day";
+    else throw new Exception("Error 011 : Undefined Interval.");
+}
+
 function getDateRange($startDate, $endDate, $daysOfMonth)
 {
     $startDate = new DateTime($startDate);
@@ -303,7 +337,7 @@ function insertData(
     $sql = "INSERT INTO {$table} ({$columns}) VALUES ({$values})";
 
     if (!$conn->query($sql))
-        throw new Exception("Insert failed: " . $conn->error);
+        throw new Exception("Error 007 : Insert failed: " . $conn->error);
 }
 
 
@@ -342,5 +376,42 @@ function updateData(
         WHERE " . implode(' AND ', $conditions);
 
     if (!$conn->query($sql))
-        throw new Exception("Update failed: " . $conn->error);
+        throw new Exception("Error 008 : Update failed: " . $conn->error);
+}
+
+function deleteData(
+    mysqli $conn,
+    string $table,
+    array $where,
+
+) {
+    $set = [];
+
+    $data['DELBY'] = "BY";
+    $data['DELDATE'] = "NOW()";
+
+
+    foreach ($data as $column => $value) {
+        if ($value == "NOW()")
+            $set[] = "{$column} = NOW()";
+        else
+            $set[] = "{$column} = '" . $conn->real_escape_string($value) . "'";
+    }
+
+    $conditions = [];
+
+    foreach ($where as $column => $value) {
+        if ($value == null)
+            $conditions[] = "{$column} IS NULL";
+        else
+            $conditions[] = "{$column} = '" . $conn->real_escape_string($value) . "'";
+    }
+
+    $sql = "
+        UPDATE {$table}
+        SET " . implode(', ', $set) . "
+        WHERE " . implode(' AND ', $conditions);
+
+    if (!$conn->query($sql))
+        throw new Exception("Error 012 : Delete failed: " . $conn->error);
 }

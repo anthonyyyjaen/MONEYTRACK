@@ -34,6 +34,7 @@
               <th rowspan="2">Amount</th>
               <th rowspan="2">Status</th>
               <th rowspan="2">History</th>
+              <th rowspan="2">Action</th>
             </tr>
             <tr>
               <th>Code</th>
@@ -49,20 +50,37 @@
     </div>
   </div>
 
-  <div class="modal" id="add-expenses-modal">
+  <div class="modal" id="expenses-form-modal">
     <div class="modal-content">
       <div class="modal-header">
         <span id="close-modal" class="close-modal">&times;</span>
-        <h2>Add Expenses</h2>
+        <h2 id="expense-modal-title"></h2>
         <hr />
       </div>
       <div class="modal-body">
-        <form id="add-expenses-form" autocomplete="off">
+        <form id="expenses-form" autocomplete="off">
+          <div class="form-group" style="display: none">
+            <label for="txtseqno">Seq No <span class="required">*</span></label>
+            <input type="text" id="txtseqno" name="txtseqno" />
+          </div>
+
           <div class="form-group">
             <label for="selcategory"
               >Category <span class="required">*</span></label
             >
             <select id="selcategory" name="selcategory"></select>
+          </div>
+
+          <div id="divexpensecode" class="form-group" style="display: none">
+            <label for="txtexpensecode"
+              >Expense Code <span class="required">*</span></label
+            >
+            <input
+              type="text"
+              id="txtexpensecode"
+              name="txtexpensecode"
+              disabled
+            />
           </div>
 
           <div class="form-group">
