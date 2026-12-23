@@ -22,11 +22,15 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+
           port: 21
-          protocol: ftps
-          timeout: 300000
+          protocol: ftp
+          security: loose
+          timeout: 120000
           log-level: verbose
+
           server-dir: /htdocs/
+
           exclude: |
             **/.git*
             **/.git*/**
